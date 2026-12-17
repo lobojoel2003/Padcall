@@ -1,0 +1,12 @@
+node_modules
+build
+dist
+release
+.svelte-kit
+coverage
+test-results
+playwright-report
+data
+docs/images
+.git
+.github

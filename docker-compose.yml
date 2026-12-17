@@ -1,0 +1,11 @@
+# docker compose up -d
+services:
+  padcall:
+    image: ghcr.io/lobojoel2003/padcall:latest
+    restart: unless-stopped
+    ports:
+      - '80:3000'
+    volumes:
+      - padcall-data:/data
+volumes:
+  padcall-data:

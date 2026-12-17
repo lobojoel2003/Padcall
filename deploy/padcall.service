@@ -1,0 +1,29 @@
+# systemd unit for Padcall on a Raspberry Pi (or any Linux box).
+# Installed by deploy/install.sh to /etc/systemd/system/padcall.service.
+[Unit]
+Description=Padcall flight cards and pad board
+Documentation=https://github.com/lobojoel2003/Padcall
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=padcall
+Group=padcall
+WorkingDirectory=/opt/padcall/current
+EnvironmentFile=-/etc/padcall/padcall.env
+ExecStart=/usr/bin/env node server.js
+Restart=on-failure
+RestartSec=3
+
+# Hardening: Padcall only needs its own data directory.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/padcall
+ReadOnlyPaths=/etc/padcall
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target
