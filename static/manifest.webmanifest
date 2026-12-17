@@ -1,0 +1,23 @@
+{
+	"name": "Padcall",
+	"short_name": "Padcall",
+	"description": "Flight cards and a sun-readable pad board for club rocket launches.",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "any",
+	"background_color": "#ffffff",
+	"theme_color": "#ffffff",
+	"categories": ["sports", "utilities"],
+	"icons": [
+		{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	],
+	"shortcuts": [
+		{ "name": "New flight card", "url": "/cards/new" },
+		{ "name": "RSO table", "url": "/rso" },
+		{ "name": "Pad board", "url": "/lco" }
+	]
+}
