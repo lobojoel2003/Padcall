@@ -221,6 +221,9 @@ and push:
 git tag -a v1.1.0 -m "Padcall v1.1.0" && git push origin main v1.1.0
 ```
 
+Or publish a release with a new `v1.1.0` tag from the **Releases** page on GitHub;
+the workflow fills in the notes and attaches the files.
+
 ## License
 
 Padcall is free software under the [GNU Affero General Public License v3.0](LICENSE).

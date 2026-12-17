@@ -1,10 +1,15 @@
 name: Release
 
-# Push a tag like v1.2.3 to publish a release. The tag must match the
-# version in package.json and have a section in CHANGELOG.md.
+# Publish a release by pushing a tag like v1.2.3, or by publishing a release
+# with a new v1.2.3 tag from the GitHub web UI. Either way this workflow tests
+# the tagged commit, then attaches the notes, tarballs and checksums and pushes
+# the Docker image. The tag must match the version in package.json and have a
+# section in CHANGELOG.md.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -14,9 +19,11 @@ on:
 permissions:
   contents: read
 
+# A release published from the web UI can also fire the tag push; the newest
+# run wins and republishes everything, so the result is the same.
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
