@@ -1,0 +1,53 @@
+name: Card maker (GitHub Pages)
+
+# Publishes the at-home card maker, a static page flyers use to print cards
+# before launch day: https://<owner>.github.io/Padcall/
+on:
+  push:
+    branches: [main]
+    paths:
+      - cardmaker/**
+      - src/lib/**
+      - src/app.css
+      - vite.cardmaker.config.ts
+      - package-lock.json
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:cardmaker
+        env:
+          PADCALL_BUILD_NUMBER: ${{ github.run_number }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/cardmaker
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

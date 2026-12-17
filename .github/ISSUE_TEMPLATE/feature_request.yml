@@ -1,0 +1,18 @@
+name: Feature request
+description: An idea that would help your club's range
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What slows your range down today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: input
+    id: club
+    attributes:
+      label: Club size (flyers on a typical launch day)

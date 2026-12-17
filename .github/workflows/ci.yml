@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PADCALL_BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  verify:
+    name: Lint, types and unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Lint and format
+        run: npm run lint
+      - name: Type-check
+        run: npm run check
+      - name: Unit tests
+        run: npm run test:coverage
+      - name: Upload coverage
+        if: matrix.node == 22
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  e2e:
+    name: End-to-end tests
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+      - name: Run Playwright
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  package:
+    name: Build release bundle
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run package
+      - name: Smoke-test the packaged server
+        run: |
+          mkdir -p /tmp/padcall && tar -xzf release/padcall-v*.tar.gz -C /tmp/padcall
+          cd /tmp/padcall/padcall-v*
+          PORT=3999 PADCALL_DB=/tmp/padcall/smoke.db node server.js &
+          for i in $(seq 1 30); do curl -fsS http://localhost:3999/api/health && break; sleep 1; done
+          curl -fsS http://localhost:3999/api/health | grep -q '"ok":true'
+          curl -fsS -o /dev/null http://localhost:3999/cards/new
+          kill %1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: padcall-build-${{ github.run_number }}
+          path: release/
+          retention-days: 30
+
+  docker:
+    name: Docker image builds
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: padcall:ci
+          build-args: |
+            PADCALL_BUILD_NUMBER=${{ github.run_number }}
+            GITHUB_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Container health check
+        run: |
+          docker run -d --name padcall -p 3000:3000 padcall:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/api/health && break; sleep 1; done
+          curl -fsS http://localhost:3000/api/health | grep -q '"ok":true'
+          docker rm -f padcall
